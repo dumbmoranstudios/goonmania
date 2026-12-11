@@ -205,6 +205,7 @@
     ];
     const keys = new Set();
     const rnd = (min,max)=>min+Math.random()*(max-min);
+    const difficultyLevel=(score=lastScore)=>biomes.reduce((level,zone,index)=>score>=zone.at?index:level,0);
     function pixelCharacter(g,x,y,w,h,p,scale=1) {
       g.save(); g.translate(Math.round(x),Math.round(y)); g.scale(scale,scale);
       g.fillStyle=p.dark; g.fillRect(2,2,18,21); g.fillRect(4,0,14,24);
@@ -265,7 +266,7 @@
     }
     function updateRunStatus(){
       const zone=currentBiome();
-      const biomeText=zone.name,comboText=`CHAIN ×${chain}${scoreBonus?` +${scoreBonus}`:''}`;
+      const biomeText=`${zone.name} · LV ${difficultyLevel()+1}`,comboText=`CHAIN ×${chain}${scoreBonus?` +${scoreBonus}`:''}`;
       if($('#biome-label').textContent!==biomeText)$('#biome-label').textContent=biomeText;
       if($('#combo-label').textContent!==comboText)$('#combo-label').textContent=comboText;
       const active=[];
@@ -321,15 +322,20 @@
     }
     function spawnLoot(platform){
       const roll=Math.random();
-      if(roll<.07)pickups.push({type:'shield',x:platform.x+platform.w/2,y:platform.y-20,got:false,phase:Math.random()*6});
-      else if(roll<.14)pickups.push({type:'magnet',x:platform.x+platform.w/2,y:platform.y-20,got:false,phase:Math.random()*6});
-      else if(roll<.21)pickups.push({type:'rocket',x:platform.x+platform.w/2,y:platform.y-20,got:false,phase:Math.random()*6});
-      else if(roll<.72)pickups.push({type:'coin',x:platform.x+platform.w/2,y:platform.y-20,got:false,phase:Math.random()*6});
+      const x=platform.x+platform.w/2,y=platform.y-20;
+      if(roll<.05)pickups.push({type:'shield',x,y,got:false,phase:Math.random()*6});
+      else if(roll<.1)pickups.push({type:'magnet',x,y,got:false,phase:Math.random()*6});
+      else if(roll<.15)pickups.push({type:'rocket',x,y,got:false,phase:Math.random()*6});
+      else{
+        pickups.push({type:'coin',x,y,got:false,phase:Math.random()*6});
+        if(Math.random()<.3)pickups.push({type:'coin',x:platform.x+rnd(12,platform.w-12),y:platform.y-rnd(28,38),got:false,phase:Math.random()*6});
+      }
     }
     function addPlatform(){
       const last=platforms.reduce((a,b)=>a.y<b.y?a:b);
-      const y=last.y-rnd(48,72),x=Math.max(22,Math.min(W-92,last.x+(Math.random()<.5?-1:1)*rnd(30,100)));
-      const plat={id:nextPlatformId++,x,y,w:rnd(46,70),h:8,kind:Math.random()>.88?'spring':'normal'};
+      const level=difficultyLevel();
+      const y=last.y-rnd(48+level*1.2,72+level*1.5),x=Math.max(22,Math.min(W-92,last.x+(Math.random()<.5?-1:1)*rnd(30,100+level*3)));
+      const plat={id:nextPlatformId++,x,y,w:rnd(Math.max(34,46-level*2),Math.max(52,70-level*3)),h:8,kind:Math.random()>.88+level*.02?'spring':'normal'};
       platforms.push(plat);
       spawnLoot(plat);
     }
@@ -355,7 +361,9 @@
       const dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
       if(dir)player.face=dir;
       plyFace=player.face;
-      player.vx=Math.max(-170,Math.min(170,player.vx+dir*900*dt));
+      const level=difficultyLevel();
+      const moveSpeed=170-level*4;
+      player.vx=Math.max(-moveSpeed,Math.min(moveSpeed,player.vx+dir*900*dt));
       if(!dir)player.vx*=Math.pow(.82,dt*60);
       player.x+=player.vx*dt;
       if(player.x>W)player.x=-player.w;else if(player.x+player.w<0)player.x=W;
@@ -370,7 +378,7 @@
         });
       }
       else{
-        player.ground=false;player.vy+=950*dt;player.y+=player.vy*dt;
+        player.ground=false;player.vy+=(950+level*15)*dt;player.y+=player.vy*dt;
         for(const platform of platforms){if(land(platform,oldBottom))break}
       }
       player.squash=Math.max(0,player.squash-dt);
