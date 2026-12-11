@@ -362,7 +362,13 @@
       power.magnet=Math.max(0,power.magnet-dt);power.rocket=Math.max(0,power.rocket-dt);
       const jumped=wasGround&&(keys.has('Space')||keys.has('ArrowUp')||keys.has('KeyW'));
       if(jumped){player.vy=-420;player.ground=false;beep(530,.09)}
-      if(wasGround&&!jumped){player.vy=0;player.ground=true}
+      if(wasGround&&!jumped){
+        player.vy=0;
+        const bottom=player.y+player.h;
+        player.ground=platforms.some((platform)=>{
+          return Math.abs(bottom-platform.y)<=1&&player.x+player.w>platform.x&&player.x<platform.x+platform.w;
+        });
+      }
       else{
         player.ground=false;player.vy+=950*dt;player.y+=player.vy*dt;
         for(const platform of platforms){if(land(platform,oldBottom))break}
